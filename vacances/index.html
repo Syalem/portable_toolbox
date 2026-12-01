@@ -141,7 +141,7 @@
             </div>
             <div>
                 <label for="jours_restants_annee_precedente">Jours restants année dernière:</label>
-                <input type="number" id="jours_restants_annee_precedente" value="0" min="0" oninput="sauvegarderAuto()">
+                <input type="number" id="jours_restants_annee_precedente" value="0" min="0" oninput="majJoursRestants(); sauvegarderAuto()">
             </div>
             <div>
                 <label for="jours_total_annee">Jours total pour l'année:</label>
@@ -272,7 +272,8 @@
         // Mettre à jour les jours restants à planifier
         function majJoursRestants() {
             const joursTotal = parseInt(document.getElementById('jours_total_annee').value) || 0;
-            const joursRestants = joursTotal - joursSelectionnes.length;
+            const joursRestantsAnneePrecedente = parseInt(document.getElementById('jours_restants_annee_precedente').value) || 0;
+            const joursRestants = joursTotal + joursRestantsAnneePrecedente - joursSelectionnes.length;
             document.getElementById('jours_restants_a_planifier').textContent = joursRestants;
         }
 
@@ -307,7 +308,8 @@
             const joursRestantsAnneePrecedente = parseInt(document.getElementById('jours_restants_annee_precedente').value) || 0;
             const joursTotalAnnee = parseInt(document.getElementById('jours_total_annee').value) || 0;
             // Toujours recalculé ici : le texte affiché peut être obsolète
-            const joursRestantsAPlanifier = joursTotalAnnee - joursSelectionnes.length;
+            const joursRestantsAPlanifier = joursTotalAnnee + joursRestantsAnneePrecedente - joursSelectionnes.length;
+            majJoursRestants();
 
             const data = {
                 annee: annee,
@@ -315,6 +317,18 @@
                 jours_total_annee: joursTotalAnnee,
                 jours_restants_a_planifier: joursRestantsAPlanifier,
                 jours_selectionnes: joursSelectionnes
+            };
+
+            // Mettre à jour le cache local immédiatement (sans attendre la réponse
+            // du serveur) : sinon changerAnnee()/afficherAnnee() relisent des
+            // données obsolètes et les modifications paraissent perdues.
+            // .slice() : copie, pour que le cache ne partage pas la référence
+            // du tableau vivant joursSelectionnes (muté par push).
+            toutesVacances[String(annee)] = {
+                jours_restants_annee_precedente: joursRestantsAnneePrecedente,
+                jours_total_annee: joursTotalAnnee,
+                jours_restants_a_planifier: joursRestantsAPlanifier,
+                jours_selectionnes: joursSelectionnes.slice()
             };
 
             setStatus('Sauvegarde…');
@@ -348,7 +362,7 @@
                 const feriesResp = await fetch('jours_feries.json');
                 if (feriesResp.ok) joursFeries = await feriesResp.json();
 
-                const vacancesResp = await fetch('vacances.json');
+                const vacancesResp = await fetch('vacances.json', { cache: 'no-store' });
                 if (vacancesResp.ok) {
                     toutesVacances = await vacancesResp.json();
                     // Migration : ancien format (une seule année) -> format par année
