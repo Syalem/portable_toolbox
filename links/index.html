@@ -3,91 +3,105 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Links</title>
+    <title>Links - Toolbox</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>">
     <style>
-        * { box-sizing: border-box; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f5f5f5;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #fff;
+            padding: 70px 20px 30px;
         }
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            background-color: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-        }
-        h1 { text-align: center; color: #333; margin-bottom: 5px; }
-        .subtitle { text-align: center; color: #888; margin-bottom: 20px; }
         .back-link {
-            display: inline-block;
-            background-color: white;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            padding: 8px 12px;
-            color: #333;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+            padding: 10px 20px;
+            border-radius: 10px;
             text-decoration: none;
             font-size: 1rem;
+            z-index: 100;
         }
-        .back-link:hover { background-color: #f0f0f0; border-color: #999; }
+        .back-link:hover { background: rgba(0, 212, 255, 0.2); border-color: #00d4ff; }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(0, 212, 255, 0.2);
+            border-radius: 16px;
+            padding: 30px;
+        }
+        h1 { color: #00d4ff; font-weight: 300; font-size: 2rem; text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #888; margin-bottom: 25px; font-size: 0.95rem; }
         .form-card {
-            background-color: #f9f9f9;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid #444;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 22px;
         }
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
+            gap: 14px;
         }
         .form-grid .full { grid-column: 1 / -1; }
         label {
             display: block;
-            margin-bottom: 4px;
-            color: #333;
-            font-weight: bold;
-            font-size: 0.9rem;
+            margin-bottom: 6px;
+            color: #888;
+            font-weight: normal;
+            font-size: 0.85rem;
         }
         input {
             width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #444;
+            border-radius: 8px;
+            color: #fff;
             font-family: inherit;
-            font-size: 1rem;
+            font-size: 0.95rem;
         }
-        input:focus { outline: none; border-color: #2196F3; }
-        .type-hint { margin-top: 4px; font-size: 0.85rem; color: #2196F3; min-height: 1.1em; }
+        input:focus { outline: none; border-color: #00d4ff; background: rgba(255, 255, 255, 0.1); }
+        .type-hint { margin-top: 5px; font-size: 0.85rem; color: #00d4ff; min-height: 1.1em; }
         .form-actions {
             display: flex;
             align-items: center;
             gap: 10px;
-            margin-top: 12px;
+            margin-top: 14px;
         }
         button {
-            padding: 8px 14px;
+            padding: 9px 16px;
             border: none;
-            border-radius: 5px;
+            border-radius: 8px;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 600;
+            font-size: 0.9rem;
+            font-family: inherit;
+            transition: all 0.2s;
         }
-        #btn_submit { background-color: #2196F3; color: white; }
-        #btn_submit:hover { background-color: #1976D2; }
-        #btn_cancel { background-color: #9e9e9e; color: white; }
-        #btn_cancel:hover { background-color: #757575; }
+        #btn_submit { background: linear-gradient(135deg, #00d4ff, #0099cc); color: #000; }
+        #btn_submit:hover { filter: brightness(1.15); }
+        #btn_cancel { background: linear-gradient(135deg, #666, #444); color: #fff; }
+        #btn_cancel:hover { filter: brightness(1.2); }
         #status { font-size: 0.9rem; color: #4CAF50; }
-        #status.error { color: #f44336; }
+        #status.error { color: #ff6b6b; }
         .hidden { display: none; }
         .toolbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            margin-bottom: 15px;
+            margin-bottom: 18px;
         }
         #recherche { flex: 1; }
         .count { color: #888; font-size: 0.9rem; white-space: nowrap; }
@@ -96,14 +110,16 @@
             justify-content: space-between;
             align-items: center;
             gap: 15px;
-            padding: 12px 15px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            background-color: #fafafa;
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            transition: border-color 0.2s;
         }
+        .link-item:hover { border-color: rgba(0, 212, 255, 0.35); }
         .link-main { flex: 1; min-width: 0; }
-        .link-title { font-weight: bold; color: #333; margin-bottom: 3px; }
+        .link-title { font-weight: 600; color: #fff; margin-bottom: 4px; }
         .badge {
             display: inline-block;
             font-size: 0.72rem;
@@ -112,37 +128,41 @@
             border-radius: 10px;
             vertical-align: middle;
         }
-        .badge-online { background-color: #e3f2fd; color: #1565c0; }
-        .badge-local { background-color: #ede7f6; color: #4527a0; }
-        .badge-cat { background-color: #e8f5e9; color: #2e7d32; }
+        .badge-online { background: rgba(0, 212, 255, 0.15); color: #00d4ff; }
+        .badge-local { background: rgba(171, 71, 188, 0.2); color: #CE93D8; }
+        .badge-cat { background: rgba(76, 175, 80, 0.18); color: #81C784; }
         .link-target {
             display: block;
-            color: #2196F3;
+            color: #00d4ff;
             word-break: break-all;
             font-size: 0.9rem;
             text-decoration: none;
         }
         .link-target:hover { text-decoration: underline; }
-        .link-note { color: #666; font-size: 0.85rem; margin-top: 3px; }
-        .link-added { color: #aaa; font-size: 0.78rem; margin-top: 2px; }
-        .link-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .link-note { color: #aaa; font-size: 0.85rem; margin-top: 4px; }
+        .link-added { color: #666; font-size: 0.78rem; margin-top: 3px; }
+        .link-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
         .btn {
             display: inline-block;
-            padding: 6px 10px;
+            padding: 7px 12px;
             border: none;
-            border-radius: 5px;
+            border-radius: 8px;
             cursor: pointer;
             font-size: 0.85rem;
-            font-weight: normal;
+            font-weight: 600;
+            font-family: inherit;
             text-decoration: none;
-            color: white;
-            background-color: #9e9e9e;
+            color: #fff;
+            background: linear-gradient(135deg, #666, #444);
+            transition: all 0.2s;
         }
-        .btn:hover { filter: brightness(0.9); }
-        .btn-open { background-color: #4CAF50; }
-        .btn-delete { background-color: #f44336; }
+        .btn:hover { filter: brightness(1.2); }
+        .btn-open { background: linear-gradient(135deg, #4CAF50, #388E3C); }
+        .btn-delete { background: transparent; border: 1px solid rgba(255, 107, 107, 0.5); color: #ff6b6b; }
+        .btn-delete:hover { background: rgba(255, 107, 107, 0.15); filter: none; }
         .empty { text-align: center; color: #888; padding: 30px 0; }
-        .footer-note { text-align: center; color: #aaa; font-size: 0.85rem; margin-top: 20px; }
+        .footer-note { text-align: center; color: #666; font-size: 0.85rem; margin-top: 22px; }
+        code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 4px; }
         @media (max-width: 640px) {
             .form-grid { grid-template-columns: 1fr; }
             .link-item { flex-direction: column; align-items: stretch; }
@@ -151,8 +171,8 @@
     </style>
 </head>
 <body>
+    <a href="/" class="back-link">← Toolbox</a>
     <div class="container">
-        <a href="/" class="back-link">← Toolbox</a>
         <h1>🔗 Links</h1>
         <p class="subtitle">Save online links and local paths with a title</p>
 
