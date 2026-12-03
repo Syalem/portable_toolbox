@@ -6,7 +6,9 @@ Static file server for modular tools.
 """
 
 import http.server
+import importlib.util
 import json
+import os
 import socketserver
 import sys
 from datetime import datetime
@@ -14,6 +16,19 @@ from pathlib import Path
 
 PORT = 8080
 TOOLBOX_ROOT = Path(__file__).parent
+
+_RENOMMER_MODULE = None
+
+def _load_renommer_module():
+    """Load renommer_photos/renommer_photos.py once (all the renaming logic lives there)."""
+    global _RENOMMER_MODULE
+    if _RENOMMER_MODULE is None:
+        chemin = TOOLBOX_ROOT / 'renommer_photos' / 'renommer_photos.py'
+        spec = importlib.util.spec_from_file_location('renommer_photos_logic', str(chemin))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _RENOMMER_MODULE = module
+    return _RENOMMER_MODULE
 
 class ToolboxHandler(http.server.SimpleHTTPRequestHandler):
     """Serve static files from toolbox root."""
@@ -42,6 +57,12 @@ class ToolboxHandler(http.server.SimpleHTTPRequestHandler):
             self._handle_vacances_save()
         elif route == '/links/sauvegarder':
             self._handle_links_save()
+        elif route == '/renommer_photos/apercu':
+            self._handle_renommer_photos('apercu')
+        elif route == '/renommer_photos/renommer':
+            self._handle_renommer_photos('renommer')
+        elif route == '/renommer_photos/annuler':
+            self._handle_renommer_photos('annuler')
         else:
             self.send_error(404, "Unknown POST endpoint")
 
@@ -100,6 +121,44 @@ class ToolboxHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         self._send_json(200, {'status': 'success'})
+
+    def _handle_renommer_photos(self, action):
+        """Preview / rename / undo endpoints for the renommer_photos tool.
+
+        All the renaming logic lives in renommer_photos/renommer_photos.py;
+        these endpoints only adapt it to the JSON contract used by the page.
+        """
+        try:
+            data = self._read_json_body()
+            dossier = str(data.get('dossier', '')).strip()
+            if not dossier or not os.path.isdir(dossier):
+                raise ValueError("Dossier introuvable : %s" % (dossier or '(vide)'))
+            module = _load_renommer_module()
+            if action == 'annuler':
+                payload = {'status': 'success', 'nombre': module.annuler(dossier)}
+            else:
+                prefixe = str(data.get('prefixe', ''))
+                debut = int(data.get('debut', 1))
+                chiffres = int(data.get('chiffres', 4))
+                if action == 'renommer':
+                    payload = {'status': 'success',
+                               'nombre': module.renommer(dossier, prefixe, debut, chiffres)}
+                else:  # apercu
+                    plan = module.construire_plan(dossier, prefixe, debut, chiffres)
+                    payload = {
+                        'status': 'success',
+                        'nombre': len(plan),
+                        'plan': [
+                            {'ancien': ancien, 'nouveau': nouveau,
+                             'date': dt.strftime('%Y-%m-%d %H:%M:%S'), 'source': source}
+                            for ancien, nouveau, dt, source in plan
+                        ],
+                    }
+        except (ValueError, TypeError, OSError) as err:
+            self._send_json(400, {'status': 'error', 'detail': str(err)})
+            return
+
+        self._send_json(200, payload)
 
 class ToolboxServer(socketserver.TCPServer):
     """TCPServer that fails fast when the port is already taken.

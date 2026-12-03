@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Renommer Photos - Toolbox</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #fff;
+            padding: 70px 20px 30px;
+        }
+        .back-link {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 1rem;
+            z-index: 100;
+        }
+        .back-link:hover { background: rgba(0, 212, 255, 0.2); border-color: #00d4ff; }
+        .container {
+            width: 100%;
+            max-width: 980px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(0, 212, 255, 0.2);
+            border-radius: 16px;
+            padding: 30px;
+        }
+        h1 { color: #00d4ff; font-weight: 300; font-size: 2rem; text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #888; margin-bottom: 25px; font-size: 0.95rem; }
+        label { display: block; color: #888; font-size: 0.85rem; margin-bottom: 6px; }
+        input[type="text"], input[type="number"] {
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #444;
+            border-radius: 8px;
+            color: #fff;
+            width: 100%;
+        }
+        input[type="text"]:focus, input[type="number"]:focus { outline: none; border-color: #00d4ff; }
+        #dossier { font-family: Consolas, monospace; }
+        .params { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+        .params > div { flex: 1; min-width: 150px; }
+        .hint { color: #666; font-size: 0.8rem; margin-top: 8px; }
+        code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 4px; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+        .btn {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .btn:disabled { opacity: 0.5; cursor: wait; }
+        .btn-primary { background: linear-gradient(135deg, #00d4ff, #0099cc); color: #000; }
+        .btn-primary:hover { filter: brightness(1.15); }
+        .btn-secondary { background: linear-gradient(135deg, #666, #444); color: #fff; }
+        .btn-secondary:hover { filter: brightness(1.2); }
+        .btn-danger { background: transparent; border: 1px solid rgba(255, 107, 107, 0.5); color: #ff6b6b; }
+        .btn-danger:hover { background: rgba(255, 107, 107, 0.15); }
+        table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        th { color: #00d4ff; font-weight: 600; }
+        tbody tr:hover td { background: rgba(0, 212, 255, 0.05); }
+        td.old-name { color: #bbb; word-break: break-all; }
+        td.new-name { color: #fff; font-weight: 600; word-break: break-all; }
+        td.date { white-space: nowrap; color: #aaa; }
+        td.source { color: #aaa; }
+        .empty { color: #888; font-size: 0.9rem; margin-top: 22px; }
+        #status { min-height: 1.2em; font-size: 0.9rem; color: #4CAF50; margin-top: 14px; }
+        #status.error { color: #ff6b6b; }
+    </style>
+</head>
+<body>
+    <a class="back-link" href="/">← Toolbox</a>
+    <div class="container">
+        <h1>📸 Renommer Photos</h1>
+        <p class="subtitle">Renomme les photos d'un dossier du plus ancien au plus récent — date EXIF si disponible, sinon date du fichier</p>
+
+        <label for="dossier">Dossier contenant les photos (sur cet ordinateur)</label>
+        <input type="text" id="dossier" placeholder="C:\Users\moi\Pictures\Vacances" spellcheck="false" autofocus>
+
+        <div class="params">
+            <div>
+                <label for="prefixe">Préfixe</label>
+                <input type="text" id="prefixe" value="Photo_" spellcheck="false">
+            </div>
+            <div>
+                <label for="debut">Premier numéro</label>
+                <input type="number" id="debut" value="1" min="0" step="1">
+            </div>
+            <div>
+                <label for="chiffres">Chiffres (largeur du numéro)</label>
+                <input type="number" id="chiffres" value="4" min="0" max="10" step="1">
+            </div>
+        </div>
+        <p class="hint">Exemple : Photo_0001.jpg, Photo_0002.jpg… Le journal <code>renommage_journal.json</code> écrit dans le dossier permet l'annulation.</p>
+
+        <div class="actions">
+            <button type="button" id="btn-apercu" class="btn btn-secondary">🔍 Aperçu</button>
+            <button type="button" id="btn-renomer" class="btn btn-primary">✏️ Renommer</button>
+            <button type="button" id="btn-annuler" class="btn btn-danger">↩️ Annuler le dernier renommage</button>
+        </div>
+
+        <div id="resultat"></div>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'renommer_photos_params';
+
+        const els = {
+            dossier: document.getElementById('dossier'),
+            prefixe: document.getElementById('prefixe'),
+            debut: document.getElementById('debut'),
+            chiffres: document.getElementById('chiffres'),
+            apercu: document.getElementById('btn-apercu'),
+            renommer: document.getElementById('btn-renomer'),
+            annuler: document.getElementById('btn-annuler'),
+            resultat: document.getElementById('resultat'),
+            status: document.getElementById('status')
+        };
+
+        let statusTimer = null;
+        let dernierPlan = null;
+
+        function currentParams() {
+            const debut = parseInt(els.debut.value, 10);
+            const chiffres = parseInt(els.chiffres.value, 10);
+            return {
+                dossier: els.dossier.value.trim(),
+                prefixe: els.prefixe.value,
+                debut: Number.isFinite(debut) ? debut : 1,
+                chiffres: Number.isFinite(chiffres) ? chiffres : 0
+            };
+        }
+
+        function loadParams() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const p = JSON.parse(raw);
+                if (!p || typeof p !== 'object') return;
+                if (typeof p.dossier === 'string') els.dossier.value = p.dossier;
+                if (typeof p.prefixe === 'string') els.prefixe.value = p.prefixe;
+                if (Number.isFinite(p.debut)) els.debut.value = p.debut;
+                if (Number.isFinite(p.chiffres)) els.chiffres.value = p.chiffres;
+            } catch (error) {
+                // Stockage indisponible ou corrompu : valeurs par défaut
+            }
+        }
+
+        function saveParams() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(currentParams()));
+            } catch (error) {
+                // Stockage indisponible : les paramètres ne survivent pas au rechargement
+            }
+        }
+
+        function setStatus(message, isError) {
+            els.status.textContent = message;
+            els.status.classList.toggle('error', Boolean(isError));
+            clearTimeout(statusTimer);
+            if (message) {
+                statusTimer = setTimeout(function () { els.status.textContent = ''; }, 6000);
+            }
+        }
+
+        async function appel(action, params) {
+            const reponse = await fetch('/renommer_photos/' + action, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(params)
+            });
+            const data = await reponse.json().catch(function () { return null; });
+            if (!reponse.ok || !data || data.status !== 'success') {
+                throw new Error(data && data.detail ? data.detail : 'Erreur serveur (' + reponse.status + ')');
+            }
+            return data;
+        }
+
+        function afficherPlan(plan) {
+            dernierPlan = plan;
+            els.resultat.innerHTML = '';
+            if (!plan || plan.length === 0) {
+                const vide = document.createElement('p');
+                vide.className = 'empty';
+                vide.textContent = 'Aucune photo trouvée dans ce dossier.';
+                els.resultat.appendChild(vide);
+                return;
+            }
+            const table = document.createElement('table');
+            table.innerHTML = '<thead><tr>' +
+                '<th>Nom actuel</th><th>Date</th><th>Source</th><th>Nouveau nom</th>' +
+                '</tr></thead>';
+            const tbody = document.createElement('tbody');
+            plan.forEach(function (ligne) {
+                const tr = document.createElement('tr');
+                const ancien = document.createElement('td');
+                ancien.className = 'old-name';
+                ancien.textContent = ligne.ancien;
+                const date = document.createElement('td');
+                date.className = 'date';
+                date.textContent = ligne.date;
+                const source = document.createElement('td');
+                source.className = 'source';
+                source.textContent = ligne.source;
+                const nouveau = document.createElement('td');
+                nouveau.className = 'new-name';
+                nouveau.textContent = ligne.nouveau;
+                tr.appendChild(ancien);
+                tr.appendChild(date);
+                tr.appendChild(source);
+                tr.appendChild(nouveau);
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            els.resultat.appendChild(table);
+        }
+        async function apercu(silencieux) {
+            const params = currentParams();
+            if (!params.dossier) {
+                setStatus("Indiquez d'abord un dossier.", true);
+                return false;
+            }
+            els.apercu.disabled = true;
+            try {
+                const data = await appel('apercu', params);
+                afficherPlan(data.plan);
+                if (!silencieux) setStatus(data.nombre + ' photo(s) trouvée(s).');
+                saveParams();
+                return true;
+            } catch (err) {
+                afficherPlan(null);
+                setStatus(err.message, true);
+                return false;
+            } finally {
+                els.apercu.disabled = false;
+            }
+        }
+
+        async function renommer() {
+            const params = currentParams();
+            if (!params.dossier) {
+                setStatus("Indiquez d'abord un dossier.", true);
+                return;
+            }
+            if (dernierPlan === null) {
+                setStatus("Faites un aperçu avant de renommer.", true);
+                return;
+            }
+            if (dernierPlan.length === 0) {
+                setStatus('Aucune photo à renommer.', true);
+                return;
+            }
+            const confirmation = confirm('Renommer ' + dernierPlan.length + ' photo(s) ?\n' +
+                "(Annulation possible ensuite avec « Annuler le dernier renommage ».)");
+            if (!confirmation) return;
+            els.renommer.disabled = true;
+            try {
+                const data = await appel('renommer', params);
+                await apercu(true);
+                setStatus(data.nombre + ' fichier(s) renommé(s) ✓');
+                saveParams();
+            } catch (err) {
+                setStatus(err.message, true);
+            } finally {
+                els.renommer.disabled = false;
+            }
+        }
+
+        async function annuler() {
+            const params = currentParams();
+            if (!params.dossier) {
+                setStatus("Indiquez d'abord un dossier.", true);
+                return;
+            }
+            if (!confirm('Annuler le dernier renommage de ce dossier ?')) return;
+            els.annuler.disabled = true;
+            try {
+                const data = await appel('annuler', params);
+                await apercu(true);
+                setStatus('Annulé : ' + data.nombre + ' fichier(s) restauré(s) ✓');
+                saveParams();
+            } catch (err) {
+                setStatus(err.message, true);
+            } finally {
+                els.annuler.disabled = false;
+            }
+        }
+
+        els.apercu.addEventListener('click', function () { apercu(); });
+        els.renommer.addEventListener('click', renommer);
+        els.annuler.addEventListener('click', annuler);
+        els.dossier.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); apercu(); }
+        });
+
+        // Initialisation : paramètres mémorisés, aperçu automatique si un dossier est déjà renseigné
+        loadParams();
+        if (els.dossier.value.trim() !== '') apercu();
+    </script>
+</body>
+</html>
